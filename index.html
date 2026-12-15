@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Duck House · Poker Stats</title>
+<meta name="description" content="Live leaderboard, player profiles and game-night history from the Duck House home game.">
+<meta name="theme-color" content="#070d0b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="grain"></div></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top"><span class="brand-mark">♠</span><span>Duck House</span></a>
+  <nav class="nav-links">
+    <a href="#leaderboard">Leaderboard</a>
+    <a href="#players">Players</a>
+    <a href="#compare">Compare</a>
+    <a href="#nights">Game nights</a>
+    <a href="#records">Records</a>
+  </nav>
+  <div class="nav-right">
+    <label class="season">
+      <span class="sr">Season</span>
+      <select id="season"></select>
+    </label>
+    <span class="live" id="live" title=""><span class="dot"></span><span id="liveText">Loading</span></span>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="suits" aria-hidden="true">
+      <span class="s s1">♠</span><span class="s s2">♥</span><span class="s s3">♦</span><span class="s s4">♣</span><span class="s s5">♠</span><span class="s s6">♥</span>
+    </div>
+    <p class="eyebrow">Home game · est. 2024</p>
+    <h1 class="title"><span>The</span> <em>Duck House</em></h1>
+    <p class="lede">Every buy-in, every cash-out, every bad beat. The official record of who's running hot and who's paying for the pizza.</p>
+    <div class="kpis" id="kpis"></div>
+    <a href="#leaderboard" class="scroll-cue" aria-label="Scroll to leaderboard"><span></span></a>
+  </section>
+
+  <section id="leaderboard" class="section reveal">
+    <div class="sec-head">
+      <p class="eyebrow">Standings</p>
+      <h2>Leaderboard</h2>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div class="card table-card">
+      <div class="toolbar">
+        <input id="lbSearch" class="input" type="search" placeholder="Search players…" aria-label="Search players">
+        <div class="seg" id="lbMin" role="group" aria-label="Minimum nights">
+          <button data-v="1" class="on">All</button><button data-v="3">3+ nights</button><button data-v="10">10+ nights</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="lb" id="lbTable"></table></div>
+    </div>
+  </section>
+
+  <section id="players" class="section reveal">
+    <div class="sec-head">
+      <p class="eyebrow">Scouting report</p>
+      <h2>Player profile</h2>
+    </div>
+    <div class="picker">
+      <button class="icon-btn" id="pPrev" aria-label="Previous player">‹</button>
+      <select id="playerSelect" class="input big" aria-label="Choose a player"></select>
+      <button class="icon-btn" id="pNext" aria-label="Next player">›</button>
+    </div>
+    <div id="profile"></div>
+  </section>
+
+  <section id="compare" class="section reveal">
+    <div class="sec-head">
+      <p class="eyebrow">Head to head</p>
+      <h2>Compare players</h2>
+      <p class="sub">Pick up to four players to put side by side.</p>
+    </div>
+    <div class="chips" id="cmpChips"></div>
+    <div class="card"><div class="card-title">Running profit</div><div class="legend" id="cmpLegend"></div><div class="chart" id="cmpChart"></div></div>
+    <div class="card table-card"><div class="table-wrap"><table class="cmp" id="cmpTable"></table></div></div>
+    <div class="card" id="h2hCard"></div>
+  </section>
+
+  <section id="nights" class="section reveal">
+    <div class="sec-head">
+      <p class="eyebrow">The ledger</p>
+      <h2>Game nights</h2>
+    </div>
+    <div class="card"><div class="card-title">Money on the table each night</div><div class="chart" id="potChart"></div></div>
+    <div class="nights-grid">
+      <div class="night-list" id="nightList"></div>
+      <div class="card night-detail" id="nightDetail"></div>
+    </div>
+  </section>
+
+  <section id="records" class="section reveal">
+    <div class="sec-head">
+      <p class="eyebrow">Hall of fame</p>
+      <h2>Records &amp; awards</h2>
+    </div>
+    <div class="records" id="recordsGrid"></div>
+    <div class="awards" id="awards"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><span class="brand-mark">♠</span> Thank you for playing at the Duck House! We hope you have fun.</p>
+  <p class="muted" id="footNote"></p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
