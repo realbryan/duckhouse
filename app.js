@@ -524,41 +524,53 @@ function renderAll(first) {
 
 // ---------- data loading ----------
 function sources() {
-  const id = CFG.sheetId, gid = CFG.gid || "0", bust = "&_=" + Date.now(), list = [];
-  if (CFG.publishedCsvUrl) list.push(["live", CFG.publishedCsvUrl + (CFG.publishedCsvUrl.includes("?") ? bust : "?" + bust.slice(1))]);
+  const id = CFG.sheetId, gid = CFG.gid || "0", list = [];
+  // Google URLs are fetched without extra query parameters; the browser cache is bypassed with cache: "no-store".
+  const pubs = [].concat(CFG.publishedCsvUrl || [], CFG.altPublishedCsvUrls || []);
+  pubs.forEach((u, i) => list.push(["live", u, i ? `Published link (variant ${i + 1})` : "Published link"]));
   if (id) {
-    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/pub?gid=${gid}&single=true&output=csv${bust}`]);
-    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1${bust}`]);
+    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/pub?gid=${gid}&single=true&output=csv`, "Published tab by sheet id"]);
+    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1`, "Shared sheet (view by link)"]);
   }
-  list.push(["snapshot", "data/snapshot.csv?" + bust.slice(1)]);
+  list.push(["snapshot", "data/snapshot.csv?_=" + Date.now(), "Saved copy"]);
   return list;
 }
+S.diag = [];
 async function load() {
-  for (const [kind, url] of sources()) {
+  const diag = [];
+  for (const [kind, url, label] of sources()) {
+    const t0 = performance.now();
     try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) continue;
+      const res = await fetch(url, { cache: "no-store", redirect: "follow" });
+      if (!res.ok) { diag.push([label, `HTTP ${res.status}`]); continue; }
       const text = await res.text();
-      if (/<html/i.test(text.slice(0, 300))) continue;
+      if (/<html/i.test(text.slice(0, 500))) { diag.push([label, "got a web page, not CSV (not published, or access blocked)"]); continue; }
       const games = parseLog(parseCSV(text));
-      if (!games.length) continue;
+      if (!games.length) { diag.push([label, `CSV read (${text.length} bytes) but no game nights found: starts with "${text.slice(0, 80).replace(/\s+/g, " ")}"`]); continue; }
+      diag.push([label, `OK, ${games.length} nights (${Math.round(performance.now() - t0)} ms)`]);
+      S.diag = diag; console.info("[Duck House] data sources", diag);
       return { kind, text, games };
-    } catch (e) { /* try next */ }
+    } catch (e) { diag.push([label, `blocked or offline (${e && e.message || e})`]); }
   }
+  S.diag = diag; console.warn("[Duck House] data sources", diag);
   return null;
+}
+function renderDiag() {
+  const el = $("#diag"); if (!el) return;
+  el.innerHTML = `<summary>Data source details</summary><ul>${S.diag.map(([l, r]) => `<li><b>${esc(l)}:</b> ${esc(r)}</li>`).join("")}</ul>`;
 }
 function setLive(kind, at) {
   const el = $("#live"), t = $("#liveText");
   el.className = "live " + (kind === "live" ? "on" : kind === "snapshot" ? "snap" : "");
   const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   t.textContent = kind === "live" ? "Live" : kind === "snapshot" ? "Snapshot" : "Offline";
-  el.title = kind === "live" ? `Synced with the Duck House sheet at ${time}` : "Showing a saved copy of the data; the live sheet couldn't be reached.";
+  el.title = kind === "live" ? `Synced with the Duck House sheet at ${time}` : "Showing a saved copy of the data; the live sheet couldn't be reached. Tap for details.";
   $("#footNote").textContent = kind === "live" ? `Live from the Duck House sheet · last checked ${time}` : "Showing a saved copy of the data. The live sheet couldn't be reached.";
 }
 async function refresh(first) {
   const r = await load();
-  if (!r) { if (first) { $("#kpis").innerHTML = `<div class="card empty" style="grid-column:1/-1">Couldn't load the stats right now. Try again in a minute.</div>`; setLive("off", new Date()); } return; }
-  setLive(r.kind, new Date());
+  if (!r) { renderDiag(); if (first) { $("#kpis").innerHTML = `<div class="card empty" style="grid-column:1/-1">Couldn't load the stats right now. Try again in a minute.</div>`; setLive("off", new Date()); } return; }
+  setLive(r.kind, new Date()); renderDiag();
   if (r.text === S.hash && !first) return;
   S.hash = r.text; S.all = r.games;
   renderSeasonSelect(); renderAll(first);
@@ -574,6 +586,7 @@ function init() {
   $("#playerSelect").onchange = e => { S.player = e.target.value; renderProfile(); history.replaceState(null, "", "#player=" + encodeURIComponent(S.player)); };
   const step = d => { const l = ranked(), i = l.findIndex(p => p.name === S.player); S.player = l[(i + d + l.length) % l.length].name; $("#playerSelect").value = S.player; renderProfile(); };
   $("#pPrev").onclick = () => step(-1); $("#pNext").onclick = () => step(1);
+  $("#live").onclick = () => { const d = $("#diag"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); };
   addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 10), { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); }), { threshold: .08 });
   document.querySelectorAll(".reveal").forEach(s => io.observe(s));

@@ -271,3 +271,7 @@ tr.click:hover td{background:rgba(255,255,255,.035)}
   radial-gradient(700px 420px at 50% 8%, rgba(38,169,201,.08), transparent 70%),
   radial-gradient(900px 600px at 100% 30%, rgba(232,195,114,.06), transparent 60%),
   var(--bg)}
+.live{cursor:pointer}
+.diag{max-width:640px;margin:14px auto 0;text-align:left;font-size:12px;color:var(--text-3)}
+.diag summary{cursor:pointer;text-align:center}
+.diag ul{margin:8px 0 0;padding-left:18px;word-break:break-word}
