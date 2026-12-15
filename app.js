@@ -645,7 +645,7 @@ function init() {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); }), { threshold: .08 });
   document.querySelectorAll(".reveal").forEach(s => io.observe(s));
   const links = [...document.querySelectorAll(".nav-links a")];
-  const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+  const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => { const on = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("active", on); if (on && innerWidth <= 900) { const bar = a.parentElement; bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: "smooth" }); } }); }), { rootMargin: "-45% 0px -50% 0px" });
   document.querySelectorAll("section[id]").forEach(s => spy.observe(s));
   let rt; let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(() => S.all.length && renderAll(false), 200); });

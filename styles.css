@@ -331,3 +331,13 @@ select.add{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;c
   td,th{padding:10px 8px}
 }
 @media (max-width:560px){.bar-in{display:none}#lbSearch{flex:1 1 100%;max-width:none}.toolbar .seg{width:100%;justify-content:space-between}.seg button{flex:1}}
+
+/* ---- mobile menu: scrollable tab row under the header ---- */
+@media (max-width:900px){
+  .nav{flex-wrap:wrap;row-gap:8px;padding-bottom:10px}
+  .nav-links{display:flex;order:3;width:100%;margin:0 -4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:6px}
+  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links a{flex:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:rgba(255,255,255,.03)}
+  .nav-links a.active{border-color:rgba(232,195,114,.5);color:var(--gold-3)}
+  html{scroll-padding-top:118px}
+}
