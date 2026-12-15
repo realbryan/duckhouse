@@ -347,3 +347,16 @@ select.add{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;c
 .nbn-scroll{flex:1 1 0;min-height:240px;overflow-y:auto;overscroll-behavior:contain}
 .nbn-scroll thead th{position:sticky;top:0;z-index:1;background:#0f1714}
 @media (max-width:900px){.nbn-scroll{flex:none;max-height:420px}}
+
+/* ---------- The Corkscrew award ---------- */
+.award.corkscrew{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}
+.award.corkscrew .chipicon{margin:0;grid-row:span 2}
+.award.corkscrew .chipicon span{color:var(--gold-3)}
+.award.corkscrew .cs-body p{margin:4px 0 12px}
+.cs-line{grid-column:2;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;font-size:17px}
+.cs-who{font-weight:700;cursor:pointer;border-bottom:1px dashed rgba(232,195,114,.4)}
+.cs-who:hover{color:var(--gold)}
+.cs-verb{font-family:var(--display);font-style:italic;color:var(--text-2)}
+.cs-date{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text-2);font-family:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;cursor:pointer}
+.cs-date:hover{border-color:var(--gold);color:var(--text)}
+@media (max-width:600px){.award.corkscrew{grid-template-columns:1fr}.award.corkscrew .chipicon{grid-row:auto;margin-bottom:10px}.cs-line{grid-column:1}.cs-date{margin-left:0}}

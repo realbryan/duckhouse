@@ -549,8 +549,16 @@ function renderRecords() {
     ["10+", "Duck House Regular", "Played at the Duck House 10 or more times", P.filter(p => p.games >= 10)],
     ["$1k", "Money Bags", "Total buy-in of $1,000 or more", P.filter(p => p.buyIn >= 1000)],
   ];
-  $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="award"><div class="chipicon"><span>${ic}</span></div><h3>${t}</h3><p>${d} · ${m.length} member${m.length === 1 ? "" : "s"}</p><div class="members">${m.map(p => `<span data-p="${esc(p.name)}">${esc(p.name)}</span>`).join("") || `<span class="muted">No one yet</span>`}</div></div>`).join("");
+  // The Corkscrew: the night of the single biggest loss, paired with that night's biggest winner.
+  let screw = null;
+  for (const x of g) for (const r of x.results) if (r.net < 0 && (!screw || r.net <= screw.loser.net)) screw = { g: x, loser: r };
+  if (screw) { const w = [...screw.g.results].sort((a, b) => b.net - a.net)[0]; screw.winner = w && w.net > 0 ? w : null; }
+  const screwHtml = screw && screw.winner ? `<div class="award corkscrew" id="corkscrew"><div class="chipicon"><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14M12 4v4"/><path d="M12 8c4 0 4 3 0 3s-4 3 0 3 4 3 0 3"/><path d="M12 17v3"/></svg></span></div>
+    <div class="cs-body"><h3>The Corkscrew</h3><p>The night someone got screwed the hardest: the biggest single-night loss, and who walked off with the most that night.</p></div>
+    <div class="cs-line"><span class="cs-who" data-p="${esc(screw.winner.name)}">${esc(screw.winner.name)}</span> <span class="up num">${money(screw.winner.net, true)}</span> <span class="cs-verb">screwed</span> <span class="cs-who" data-p="${esc(screw.loser.name)}">${esc(screw.loser.name)}</span> <span class="down num">${money(screw.loser.net, true)}</span><button class="cs-date" type="button">${fmtDate(screw.g.date)} →</button></div></div>` : "";
+  $("#awards").innerHTML = screwHtml + aw.map(([ic, t, d, m]) => `<div class="award"><div class="chipicon"><span>${ic}</span></div><h3>${t}</h3><p>${d} · ${m.length} member${m.length === 1 ? "" : "s"}</p><div class="members">${m.map(p => `<span data-p="${esc(p.name)}">${esc(p.name)}</span>`).join("") || `<span class="muted">No one yet</span>`}</div></div>`).join("");
   $("#awards").querySelectorAll("[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
+  const csd = $("#awards .cs-date"); if (csd) csd.onclick = () => goNight(screw.g.id);
 }
 
 // ---------- navigation ----------
