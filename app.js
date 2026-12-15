@@ -117,7 +117,7 @@ function headToHead(games, a, b) {
 }
 
 // ---------- state ----------
-const S = { all: [], games: [], P: {}, season: "all", lbSort: "net", lbAsc: false, lbMin: 1, lbQ: "", player: null, cmp: [], night: null, source: "", fetchedAt: null, hash: "" };
+const S = { lbAll: false, move: {}, all: [], games: [], P: {}, season: "all", lbSort: "net", lbAsc: false, lbMin: 1, lbQ: "", player: null, cmp: [], night: null, source: "", fetchedAt: null, hash: "" };
 const ranked = () => Object.values(S.P).sort((a, b) => b.net - a.net || b.games - a.games);
 
 // ---------- tooltip ----------
@@ -295,6 +295,33 @@ function renderKPIs(first) {
   if (first) items.forEach((it, i) => countUp($("#kpi" + i), it.v, it.f));
 }
 
+function computeMovement() {
+  S.move = {};
+  if (S.games.length < 2) return;
+  const prev = computeStats(S.games.slice(0, -1)), last = S.games[S.games.length - 1];
+  const prevRank = Object.fromEntries(Object.values(prev).sort((a, b) => b.net - a.net || b.games - a.games).map((p, i) => [p.name, i + 1]));
+  ranked().forEach((p, i) => { if (!last.results.some(r => r.name === p.name)) return; S.move[p.name] = prevRank[p.name] ? prevRank[p.name] - (i + 1) : "new"; });
+}
+const moveBadge = n => { const m = S.move[n]; if (m == null || m === 0) return ""; if (m === "new") return `<span class="mv new" title="First night">new</span>`; return `<span class="mv ${m > 0 ? "up" : "down"}" title="${m > 0 ? "Up" : "Down"} ${Math.abs(m)} since the last night">${m > 0 ? "▲" : "▼"}${Math.abs(m)}</span>`; };
+
+function renderRecap() {
+  const el = $("#recap"), g = S.games[S.games.length - 1];
+  if (!g) { el.innerHTML = ""; return; }
+  const rs = [...g.results].sort((a, b) => b.net - a.net), top = rs[0], low = rs[rs.length - 1];
+  const days = Math.round((Date.now() - g.date) / 864e5);
+  const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : `${Math.round(days / 30)} months ago`;
+  const climber = Object.entries(S.move).filter(([, m]) => typeof m === "number" && m > 0).sort((a, b) => b[1] - a[1])[0];
+  el.innerHTML = `<div class="recap-main">
+      <p class="eyebrow" style="margin:0 0 8px">Latest night · ${fmtDate(g.date)} · ${ago}</p>
+      <h3 class="recap-title"><span>${esc(top.name)}</span> took down <span class="up num">${money(top.net, true)}</span></h3>
+      <p class="recap-sub">${g.results.length} players bought in for ${money(g.pot)}.${low.net < 0 ? ` ${esc(low.name)} had the rough night at <span class="down num">${money(low.net, true)}</span>.` : ""}${climber ? ` ${esc(climber[0])} climbed ${climber[1]} spot${climber[1] === 1 ? "" : "s"} on the board.` : ""}</p>
+      <button class="btn" id="recapGo">Replay the night →</button>
+    </div>
+    <ol class="recap-list">${rs.slice(0, 3).map((r, i) => `<li data-p="${esc(r.name)}"><span class="rk">${i + 1}</span><span class="av" style="background:${avColor(r.name)}">${esc(initials(r.name))}</span><span class="nm">${esc(r.name)}</span><b class="num up">${money(r.net, true)}</b></li>`).join("")}</ol>`;
+  $("#recapGo").onclick = () => goNight(g.id);
+  el.querySelectorAll("li[data-p]").forEach(li => li.onclick = () => goPlayer(li.dataset.p));
+}
+
 function renderPodium() {
   const top = ranked().slice(0, 3), order = [1, 0, 2];
   $("#podium").innerHTML = order.filter(i => top[i]).map(i => {
@@ -310,12 +337,12 @@ const LB_COLS = [
   { k: "net", t: "Net", sort: true },
   { k: "games", t: "Nights", sort: true },
   { k: "winRate", t: "Win %", sort: true, title: "Share of nights finished up" },
-  { k: "roi", t: "ROI", sort: true, title: "Net profit ÷ total bought in" },
-  { k: "buyIn", t: "Bought in", sort: true },
-  { k: "avgBuyIn", t: "Avg buy-in", sort: true },
-  { k: "best", t: "Best night", sort: true },
-  { k: "form", t: "Last 5", l: false },
-  { k: "trend", t: "Trend" },
+  { k: "roi", t: "ROI", sort: true, title: "Net profit ÷ total bought in", x: 2 },
+  { k: "buyIn", t: "Bought in", sort: true, x: 1 },
+  { k: "avgBuyIn", t: "Avg buy-in", sort: true, x: 1 },
+  { k: "best", t: "Best night", sort: true, x: 1 },
+  { k: "form", t: "Last 5", l: false, x: 2 },
+  { k: "trend", t: "Trend", x: 1 },
 ];
 function renderLeaderboard() {
   const base = ranked(), rankOf = Object.fromEntries(base.map((p, i) => [p.name, i + 1]));
@@ -323,20 +350,24 @@ function renderLeaderboard() {
   const key = S.lbSort, val = p => key === "best" ? p.best.net : key === "name" ? p.name.toLowerCase() : p[key];
   list.sort((a, b) => { const A = val(a), B = val(b); const c = typeof A === "string" ? A.localeCompare(B) : (isNaN(A) ? -1e9 : A) - (isNaN(B) ? -1e9 : B); return S.lbAsc ? c : -c; });
   const maxAbs = Math.max(1, ...base.map(p => Math.abs(p.net)));
-  const head = `<thead><tr>${LB_COLS.map(c => `<th class="${c.l ? "l " : ""}${c.sort ? "sort " : ""}${S.lbSort === c.k ? "active " + (S.lbAsc ? "asc" : "") : ""}" data-k="${c.k}" ${c.title ? `title="${c.title}"` : ""}>${c.t}</th>`).join("")}</tr></thead>`;
+  const head = `<thead><tr>${LB_COLS.map(c => `<th class="${c.l ? "l " : ""}${c.x ? "x" + c.x + " " : ""}${c.sort ? "sort " : ""}${S.lbSort === c.k ? "active " + (S.lbAsc ? "asc" : "") : ""}" data-k="${c.k}" ${c.title ? `title="${c.title}"` : ""}>${c.t}</th>`).join("")}</tr></thead>`;
+  const total = list.length, LIMIT = 15, capped = !S.lbAll && !S.lbQ && total > LIMIT;
+  if (capped) list = list.slice(0, LIMIT);
   const body = list.map(p => `<tr class="click" data-p="${esc(p.name)}">
-    <td class="rank">${rankOf[p.name]}</td>
+    <td class="rank">${rankOf[p.name]}${moveBadge(p.name)}</td>
     <td class="l"><span class="av" style="background:${avColor(p.name)}">${esc(initials(p.name))}</span><span class="pname">${esc(p.name)}</span></td>
     <td class="num ${cls(p.net)}"><b>${money(p.net, true)}</b><span class="bar-in" style="width:${Math.round(Math.abs(p.net) / maxAbs * 50)}px;background:${p.net >= 0 ? COLORS.up : COLORS.down}"></span></td>
     <td class="num">${p.games}</td>
     <td class="num">${pct(p.winRate)}</td>
-    <td class="num ${cls(p.roi)}">${pctSigned(p.roi)}</td>
-    <td class="num">${money(p.buyIn)}</td>
-    <td class="num">${money(p.avgBuyIn)}</td>
-    <td class="num ${cls(p.best.net)}">${money(p.best.net, true)}</td>
-    <td><span class="form">${p.hist.slice(-5).map(h => `<i class="${h.net > 0 ? "w" : h.net < 0 ? "l" : "e"}" title="${fmtDate(h.game.date)}: ${money(h.net, true)}"></i>`).join("")}</span></td>
-    <td>${sparkline(p.hist)}</td></tr>`).join("");
+    <td class="num x2 ${cls(p.roi)}">${pctSigned(p.roi)}</td>
+    <td class="num x1">${money(p.buyIn)}</td>
+    <td class="num x1">${money(p.avgBuyIn)}</td>
+    <td class="num x1 ${cls(p.best.net)}">${money(p.best.net, true)}</td>
+    <td class="x2"><span class="form">${p.hist.slice(-5).map(h => `<i class="${h.net > 0 ? "w" : h.net < 0 ? "l" : "e"}" title="${fmtDate(h.game.date)}: ${money(h.net, true)}"></i>`).join("")}</span></td>
+    <td class="x1">${sparkline(p.hist)}</td></tr>`).join("");
   $("#lbTable").innerHTML = head + `<tbody>${body || `<tr><td colspan="11" class="empty">No players match.</td></tr>`}</tbody>`;
+  $("#lbMore").innerHTML = total > LIMIT && !S.lbQ ? `<button class="btn ghost" id="lbMoreBtn">${S.lbAll ? "Show top 15" : `Show all ${total} players`}</button>` : "";
+  const mb = $("#lbMoreBtn"); if (mb) mb.onclick = () => { S.lbAll = !S.lbAll; renderLeaderboard(); if (!S.lbAll) $("#lbTable").scrollIntoView({ block: "nearest" }); };
   $("#lbTable").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const k = th.dataset.k; if (S.lbSort === k) S.lbAsc = !S.lbAsc; else { S.lbSort = k; S.lbAsc = k === "name"; } renderLeaderboard(); });
   $("#lbTable").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => goPlayer(tr.dataset.p));
 }
@@ -355,8 +386,8 @@ function renderProfile() {
   if (rank <= 3) tags.push([`#${rank} on the board`, "gold"]);
   if (p.games >= 10) tags.push(["10+ nights club", "gold"]); else if (p.games >= 3) tags.push(["Custom Nit Chip", "gold"]);
   if (p.buyIn >= 1000) tags.push(["Money Bags", "gold"]);
-  if (p.streak >= 2) tags.push([`🔥 ${p.streak}-night heater`, ""]);
-  if (p.streak <= -2) tags.push([`🧊 ${-p.streak}-night cold streak`, ""]);
+  if (p.streak >= 2) tags.push([`On a ${p.streak}-night heater`, ""]);
+  if (p.streak <= -2) tags.push([`${-p.streak} rough nights in a row`, ""]);
   tags.push([`Since ${fmtShort(p.firstNight)}`, ""]);
   // rivals
   const rivals = list.filter(q => q.name !== p.name).map(q => ({ q, ...headToHead(S.games, p.name, q.name) })).filter(r => r.n > 0).sort((a, b) => b.n - a.n || (b.w - b.l) - (a.w - a.l));
@@ -367,7 +398,7 @@ function renderProfile() {
   <div class="card prof-head">
     <div class="prof-av" style="background:${avColor(p.name)}">${esc(initials(p.name))}</div>
     <div><h3 class="prof-name">${esc(p.name)}</h3><div class="prof-tags">${tags.map(([t, c]) => `<span class="tag ${c}">${esc(t)}</span>`).join("")}</div></div>
-    <div class="prof-net"><div class="k">All-time net</div><div class="v ${cls(p.net)}" id="profNet">${money(p.net, true)}</div></div>
+    <div class="prof-net"><div class="k">${S.season === "all" ? "All-time net" : S.season + " net"}</div><div class="v ${cls(p.net)}" id="profNet">${money(p.net, true)}</div><button class="btn ghost sm" id="shareBtn">Copy link to ${esc(p.name)}</button></div>
   </div>
   <div class="stats">
     ${stat("Nights played", p.games, `${p.wins} up · ${p.losses} down${p.evens ? ` · ${p.evens} even` : ""}`)}
@@ -379,6 +410,7 @@ function renderProfile() {
     ${stat("Longest heater", p.longestWin, `winning nights in a row`)}
     ${stat("Peak bankroll", `<span class="up">${money(p.peak, true)}</span>`, `lowest point ${money(p.trough, true)}`)}
   </div>
+  ${pctCard(p)}
   <div class="card"><div class="card-title">Running profit</div><div class="chart" id="profCum"></div></div>
   <div class="card"><div class="card-title">Result each night</div><div class="chart" id="profBars"></div></div>
   <div class="two">
@@ -397,8 +429,34 @@ function renderProfile() {
   barChart($("#profBars"), p.hist.map(h => ({ label: fmtShort(h.game.date), value: h.net, onClick: () => goNight(h.game.id),
     tip: `<div class="h">${fmtDate(h.game.date)}</div>${row("Buy-in", money(h.buyIn))}${row("Cash-out", money(h.payOut))}${row("Net", `<span class="${cls(h.net)}">${money(h.net, true)}</span>`)}${row("Finish", `${h.rank} of ${h.of}`)}` })), { height: 220 });
   el.querySelectorAll(".who").forEach(w => w.onclick = () => goPlayer(w.dataset.p));
+  $("#shareBtn").onclick = async e => {
+    const url = location.origin + location.pathname + "#player=" + encodeURIComponent(p.name), b = e.currentTarget;
+    try { await navigator.clipboard.writeText(url); b.textContent = "Link copied ✓"; } catch { b.textContent = url; }
+    setTimeout(() => { b.textContent = `Copy link to ${p.name}`; }, 2200);
+  };
   el.querySelectorAll("tr[data-g]").forEach(tr => tr.onclick = () => goNight(+tr.dataset.g));
 }
+function pctCard(p) {
+  const pool = Object.values(S.P).filter(q => q.games >= 3);
+  if (pool.length < 4 || p.games < 3) return `<div class="card vs"><div class="card-title">Versus the table</div><p class="muted" style="margin:0">Ranked against other players once ${esc(p.name)} has 3+ nights this season.</p></div>`;
+  const rows = [
+    ["Net profit", q => q.net, v => money(v, true)],
+    ["Avg per night", q => q.avgNet, v => money(v, true)],
+    ["ROI", q => q.roi, pctSigned],
+    ["Winning nights", q => q.winRate, pct],
+    ["Nights played", q => q.games, v => v],
+    ["Avg buy-in", q => q.avgBuyIn, v => money(v)],
+  ];
+  const body = rows.map(([k, f, fmt]) => {
+    const vals = pool.map(f).filter(isFinite), v = f(p);
+    const below = vals.filter(x => x < v).length, eq = vals.filter(x => x === v).length;
+    const pc = Math.round((below + (eq - 1) / 2) / Math.max(1, vals.length - 1) * 100);
+    const rank = vals.filter(x => x > v).length + 1;
+    return `<div class="vs-row"><span class="vs-k">${k}</span><span class="vs-track"><span class="vs-fill" style="width:${Math.max(3, pc)}%"></span></span><span class="vs-v num">${fmt(v)}</span><span class="vs-r">${rank === 1 ? "Best" : ordinal(rank)} of ${vals.length}</span></div>`;
+  }).join("");
+  return `<div class="card vs"><div class="card-title">Versus the table <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">· among ${pool.length} players with 3+ nights</span></div>${body}</div>`;
+}
+const ordinal = n => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
 const stat = (k, v, d) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div><div class="d">${esc(d)}</div></div>`;
 
 function renderCompare() {
@@ -407,14 +465,11 @@ function renderCompare() {
   if (!S.cmp.length) S.cmp = list.slice(0, Math.min(3, list.length)).map(p => p.name);
   // stable colors per selected slot
   const colorOf = n => COLORS.series[S.cmp.indexOf(n)];
-  $("#cmpChips").innerHTML = list.map(p => { const on = S.cmp.includes(p.name); return `<button class="chip ${on ? "on" : ""}" data-p="${esc(p.name)}" style="${on ? `color:${colorOf(p.name)}` : ""}">${on ? `<i class="sw" style="background:${colorOf(p.name)}"></i>` : ""}<span style="color:var(--text)">${esc(p.name)}</span></button>`; }).join("");
-  $("#cmpChips").querySelectorAll(".chip").forEach(c => c.onclick = () => {
-    const n = c.dataset.p;
-    if (S.cmp.includes(n)) S.cmp = S.cmp.filter(x => x !== n);
-    else if (S.cmp.length < 4) S.cmp.push(n);
-    else { S.cmp.shift(); S.cmp.push(n); }
-    renderCompare();
-  });
+  const rest = list.filter(p => !S.cmp.includes(p.name));
+  $("#cmpChips").innerHTML = S.cmp.map(n => `<button class="chip on" data-p="${esc(n)}" style="color:${colorOf(n)}" title="Remove ${esc(n)}"><i class="sw" style="background:${colorOf(n)}"></i><span style="color:var(--text)">${esc(n)}</span><span class="x">×</span></button>`).join("") +
+    (S.cmp.length < 4 ? `<select class="input add" id="cmpAdd" aria-label="Add a player"><option value="">+ Add a player</option>${rest.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${money(p.net, true)})</option>`).join("")}</select>` : `<span class="muted" style="align-self:center;font-size:13px">Four is the max. Remove one to add another.</span>`);
+  $("#cmpChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { S.cmp = S.cmp.filter(x => x !== c.dataset.p); if (!S.cmp.length) S.cmp = [list[0].name]; renderCompare(); });
+  const add = $("#cmpAdd"); if (add) add.onchange = () => { if (add.value) { S.cmp.push(add.value); renderCompare(); } };
   const sel = S.cmp.map(n => S.P[n]);
   $("#cmpLegend").innerHTML = sel.map(p => `<span><i style="background:${colorOf(p.name)}"></i>${esc(p.name)}</span>`).join("");
   lineChart($("#cmpChart"), sel.map(p => ({ name: p.name, color: colorOf(p.name), points: p.hist.map(h => ({ x: h.game.date, y: h.cum, meta: h.net })) })), { height: 320, xs: S.games.map(g => +g.date) });
@@ -478,24 +533,21 @@ function renderRecords() {
   const by = (f, min = 1) => P.filter(p => p.games >= min).sort((a, b) => f(b) - f(a))[0];
   const most = by(p => p.games), heat = by(p => p.longestWin), roi = by(p => p.roi, 5), cons = by(p => p.winRate + p.games / 1e4, 5), bags = by(p => p.buyIn), high = by(p => p.avgBuyIn, 3), crown = by(p => p.wonFirst);
   const recs = [
-    ["💰", "Biggest single night", big.name, money(big.net, true), fmtDate(big.g.date), () => goNight(big.g.id)],
-    ["💀", "Toughest night", bad.name, money(bad.net, true), fmtDate(bad.g.date), () => goNight(bad.g.id)],
-    ["🔥", "Longest heater", heat.name, `${heat.longestWin} nights`, "winning nights in a row", () => goPlayer(heat.name)],
-    ["👑", "Most nights on top", crown.name, `${crown.wonFirst} nights`, "finished as the night's biggest winner", () => goPlayer(crown.name)],
-    roi && ["📈", "Sharpest ROI", roi.name, pctSigned(roi.roi), "min. 5 nights", () => goPlayer(roi.name)],
-    cons && ["🎯", "Most consistent", cons.name, pct(cons.winRate), "winning nights, min. 5", () => goPlayer(cons.name)],
-    ["🪑", "Iron man", most.name, `${most.games} nights`, "most nights played", () => goPlayer(most.name)],
-    high && ["🎩", "High roller", high.name, money(high.avgBuyIn), "average buy-in, min. 3 nights", () => goPlayer(high.name)],
-    ["🏦", "Deepest pockets", bags.name, money(bags.buyIn), "total bought in", () => goPlayer(bags.name)],
-    ["🃏", "Biggest pot", fmtDate(pot.date), money(pot.pot), `${pot.results.length} players bought in`, () => goNight(pot.id)],
-    ["🦆", "Fullest house", fmtDate(crowd.date), `${crowd.results.length} players`, "most players in one night", () => goNight(crowd.id)],
+    ["♠", "Biggest single night", big.name, money(big.net, true), fmtDate(big.g.date), () => goNight(big.g.id)],
+    ["♥", "Toughest night", bad.name, money(bad.net, true), fmtDate(bad.g.date), () => goNight(bad.g.id)],
+    ["♦", "Longest heater", heat.name, `${heat.longestWin} nights`, "winning nights in a row", () => goPlayer(heat.name)],
+    ["♣", "Most nights on top", crown.name, `${crown.wonFirst} nights`, "finished as the night's biggest winner", () => goPlayer(crown.name)],
+    roi && ["♠", "Sharpest ROI", roi.name, pctSigned(roi.roi), "min. 5 nights", () => goPlayer(roi.name)],
+    cons && ["♥", "Most consistent", cons.name, pct(cons.winRate), "winning nights, min. 5", () => goPlayer(cons.name)],
+    ["♦", "Iron man", most.name, `${most.games} nights`, "most nights played", () => goPlayer(most.name)],
+    ["♣", "Biggest pot", fmtDate(pot.date), money(pot.pot), `${pot.results.length} players bought in`, () => goNight(pot.id)],
   ].filter(Boolean);
-  $("#recordsGrid").innerHTML = recs.map((r, i) => `<div class="record" data-i="${i}"><div class="ic">${r[0]}</div><div class="k">${r[1]}</div><div class="who">${esc(r[2])}</div><div class="v num">${r[3]}</div><div class="d">${esc(r[4])}</div></div>`).join("");
+  $("#recordsGrid").innerHTML = recs.map((r, i) => `<div class="record" data-i="${i}"><div class="ic ${r[0] === "♥" || r[0] === "♦" ? "red" : ""}">${r[0]}</div><div class="k">${r[1]}</div><div class="who">${esc(r[2])}</div><div class="v num">${r[3]}</div><div class="d">${esc(r[4])}</div></div>`).join("");
   $("#recordsGrid").querySelectorAll(".record").forEach(el => el.onclick = recs[+el.dataset.i][5]);
   const aw = [
-    ["🪙", "Custom Nit Chip", "Played at the Duck House 3 or more times", P.filter(p => p.games >= 3)],
-    ["⭐", "Duck House Regular", "Played at the Duck House 10 or more times", P.filter(p => p.games >= 10)],
-    ["💼", "Money Bags", "Total buy-in of $1,000 or more", P.filter(p => p.buyIn >= 1000)],
+    ["3+", "Custom Nit Chip", "Played at the Duck House 3 or more times", P.filter(p => p.games >= 3)],
+    ["10+", "Duck House Regular", "Played at the Duck House 10 or more times", P.filter(p => p.games >= 10)],
+    ["$1k", "Money Bags", "Total buy-in of $1,000 or more", P.filter(p => p.buyIn >= 1000)],
   ];
   $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="award"><div class="chipicon"><span>${ic}</span></div><h3>${t}</h3><p>${d} · ${m.length} member${m.length === 1 ? "" : "s"}</p><div class="members">${m.map(p => `<span data-p="${esc(p.name)}">${esc(p.name)}</span>`).join("") || `<span class="muted">No one yet</span>`}</div></div>`).join("");
   $("#awards").querySelectorAll("[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
@@ -519,7 +571,7 @@ function renderSeasonSelect() {
 
 function renderAll(first) {
   applySeason();
-  renderKPIs(first); renderPodium(); renderLeaderboard(); renderPlayerSelect(); renderProfile(); renderCompare(); renderNights(); renderRecords();
+  computeMovement(); renderKPIs(first); renderRecap(); renderPodium(); renderLeaderboard(); renderPlayerSelect(); renderProfile(); renderCompare(); renderNights(); renderRecords();
 }
 
 // ---------- data loading ----------
@@ -586,6 +638,8 @@ function init() {
   $("#playerSelect").onchange = e => { S.player = e.target.value; renderProfile(); history.replaceState(null, "", "#player=" + encodeURIComponent(S.player)); };
   const step = d => { const l = ranked(), i = l.findIndex(p => p.name === S.player); S.player = l[(i + d + l.length) % l.length].name; $("#playerSelect").value = S.player; renderProfile(); };
   $("#pPrev").onclick = () => step(-1); $("#pNext").onclick = () => step(1);
+  addEventListener("keydown", e => { if (e.key === "/" && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $("#lbSearch").focus(); $("#leaderboard").scrollIntoView({ behavior: "smooth" }); } });
+  $("#lbSearch").placeholder = matchMedia("(hover:hover)").matches ? "Search players  ·  press /" : "Search players";
   $("#live").onclick = () => { const d = $("#diag"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); };
   addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 10), { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); }), { threshold: .08 });
