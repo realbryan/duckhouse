@@ -250,3 +250,24 @@ tr.click:hover td{background:rgba(255,255,255,.035)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 .two>*,.nights-grid>*{min-width:0}
 @media (max-width:560px){.rival .muted{display:none}.wl{width:70px}.nd-stats{gap:14px}.prof-head{padding:20px;gap:14px}.prof-av{width:64px;height:64px;font-size:26px;border-radius:18px}}
+
+/* ---- duck theme ---- */
+.brand-mark svg{width:20px;height:15px;fill:#1a1305;--cut:#e8c372}
+.crest{width:clamp(120px,14vw,160px);margin:0 auto 18px;filter:drop-shadow(0 10px 40px rgba(232,195,114,.18));animation:crestIn 1.6s cubic-bezier(.2,.7,.2,1) both}
+.crest svg{display:block;width:100%;height:auto;overflow:visible}
+.crest-text{font:600 9.2px var(--sans);letter-spacing:.24em;fill:#e8c372;opacity:.9}
+.crest>svg{animation:none}
+@keyframes crestIn{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+.s.sd{width:70px;height:52px;fill:#e8c372;--cut:transparent;font-size:0}
+.s5{left:72%;top:64%;opacity:.05}.s6{left:20%;top:58%;opacity:.045;transform:scaleX(-1);animation:none}
+.eyebrow.orn{display:flex;align-items:center;gap:10px}
+.eyebrow.orn svg{width:20px;height:15px;fill:var(--gold);--cut:var(--bg);flex:none}
+.eyebrow.orn::after{content:"";height:1px;width:56px;background:linear-gradient(90deg,rgba(232,195,114,.6),transparent)}
+.foot-crest{margin:0 0 10px}
+.foot-duck{width:40px;height:30px;fill:var(--gold);--cut:var(--bg);opacity:.85}
+/* mallard sheen: iridescent green-teal glow behind hero */
+.bg{background:
+  radial-gradient(1100px 650px at 50% -10%, #0f4a3a 0%, transparent 60%),
+  radial-gradient(700px 420px at 50% 8%, rgba(38,169,201,.08), transparent 70%),
+  radial-gradient(900px 600px at 100% 30%, rgba(232,195,114,.06), transparent 60%),
+  var(--bg)}
