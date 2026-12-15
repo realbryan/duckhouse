@@ -542,27 +542,12 @@ function renderRecords() {
     ["♦", "Iron man", most.name, `${most.games} nights`, "most nights played", () => goPlayer(most.name)],
     ["♣", "Biggest pot", fmtDate(pot.date), money(pot.pot), `${pot.results.length} players bought in`, () => goNight(pot.id)],
   ].filter(Boolean);
-  const laurel = (() => {
-    const leaf = (cx, cy, rot) => `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="7" ry="2.6" transform="rotate(${rot.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
-    let l = "";
-    for (let k = 0; k < 9; k++) {
-      const deg = 100 + k * 15, t = deg * Math.PI / 180, x = 60 + 36 * Math.cos(t), y = 50 + 36 * Math.sin(t);
-      const rot = deg + 90 + 28;
-      l += leaf(x, y, rot); l += leaf(120 - x, y, 180 - rot);
-    }
-    return `<svg class="laurel" viewBox="0 0 120 100" aria-hidden="true"><g fill="url(#foil)">${l}</g><path d="M54 88q6-4 12 0" stroke="url(#foil)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
-  })();
   const portrait = (r, i) => {
     const isP = !!S.P[r[2]], red = r[0] === "♥" || r[0] === "♦";
     const emblem = isP ? `<span class="emb ${red ? "red" : ""}">${r[0]}</span>` : `<svg class="emb duckemb" viewBox="0 0 64 48"><use href="#duck"/></svg>`;
-    return `<figure class="hang h${i % 4}" data-i="${i}">
-      <span class="wire" aria-hidden="true"></span>
-      <div class="frame${i === 0 ? " grand" : ""}"><div class="mat"><div class="canvas">
-        <div class="crestwrap">${laurel}${emblem}</div>
-        <span class="big num">${r[3]}</span>
-        <span class="script">${esc(r[2])}</span>
-      </div></div></div>
-      <figcaption class="plaque"><span class="pw">${r[1]}</span><span class="pd">${esc(r[4])}</span></figcaption>
+    return `<figure class="hang" data-i="${i}">
+      <div class="frame"><div class="canvas">${emblem}<span class="big num">${r[3]}</span><span class="script">${esc(r[2])}</span></div></div>
+      <figcaption class="cap"><b>${r[1]}</b><span>${esc(r[4])}</span></figcaption>
     </figure>`;
   };
   $("#recordsGrid").innerHTML = recs.map(portrait).join("");
@@ -572,13 +557,11 @@ function renderRecords() {
     ["10+", "Duck House Regular", "Played at the Duck House 10 or more times", P.filter(p => p.games >= 10)],
     ["$1k", "Money Bags", "Total buy-in of $1,000 or more", P.filter(p => p.buyIn >= 1000)],
   ];
-  $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="board"><div class="board-in">
-      <div class="medallion"><span>${ic}</span></div>
-      <h3>${t}</h3><p>${d}</p><div class="rule"></div>
-      <ol class="roll">${m.map(p => `<li data-p="${esc(p.name)}">${esc(p.name)}</li>`).join("") || `<li class="muted">No one yet</li>`}</ol>
-      <div class="count">${m.length} inducted</div>
-    </div></div>`).join("");
-  $("#awards").querySelectorAll("li[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
+  $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="board">
+      <div class="board-h"><span class="badge num">${ic}</span><div><h3>${t}</h3><p>${d}</p></div><span class="count">${m.length}</span></div>
+      <div class="roll">${m.map(p => `<span data-p="${esc(p.name)}">${esc(p.name)}</span>`).join("") || `<span class="muted">No one yet</span>`}</div>
+    </div>`).join("");
+  $("#awards").querySelectorAll("[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
 }
 
 // ---------- navigation ----------
