@@ -528,7 +528,7 @@ function sources() {
   if (CFG.publishedCsvUrl) list.push(["live", CFG.publishedCsvUrl + (CFG.publishedCsvUrl.includes("?") ? bust : "?" + bust.slice(1))]);
   if (id) {
     list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/pub?gid=${gid}&single=true&output=csv${bust}`]);
-    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=0${bust}`]);
+    list.push(["live", `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=1${bust}`]);
   }
   list.push(["snapshot", "data/snapshot.csv?" + bust.slice(1)]);
   return list;
