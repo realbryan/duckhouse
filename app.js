@@ -421,7 +421,7 @@ function renderProfile() {
       </div>
       <div>${rivals.slice(0, 8).map(r => `<div class="rival"><span class="av" style="background:${avColor(r.q.name)}">${esc(initials(r.q.name))}</span><span class="who" data-p="${esc(r.q.name)}">${esc(r.q.name)}</span><span class="muted">${r.n} together</span><span class="wl" title="Nights ${esc(p.name)} finished ahead / behind"><b style="flex:${r.w || .001};background:${COLORS.up}"></b><b style="flex:${r.l || .001};background:${COLORS.down}"></b></span><span class="rec">${r.w}–${r.l}${r.t ? "–" + r.t : ""}</span></div>`).join("") || `<div class="empty">No shared nights yet.</div>`}</div>
     </div>
-    <div class="card"><div class="card-title">Night by night</div><div class="table-wrap" style="max-height:420px;overflow-y:auto"><table><thead><tr><th class="l">Date</th><th>Buy-in</th><th>Cash-out</th><th>Net</th><th>Finish</th></tr></thead><tbody>
+    <div class="card nbn"><div class="card-title">Night by night</div><div class="table-wrap nbn-scroll"><table><thead><tr><th class="l">Date</th><th>Buy-in</th><th>Cash-out</th><th>Net</th><th>Finish</th></tr></thead><tbody>
       ${[...p.hist].reverse().map(h => `<tr class="click" data-g="${h.game.id}"><td class="l">${fmtDate(h.game.date)}</td><td class="num">${money(h.buyIn)}</td><td class="num">${money(h.payOut)}</td><td class="num ${cls(h.net)}"><b>${money(h.net, true)}</b></td><td class="num">${h.rank}/${h.of}</td></tr>`).join("")}
     </tbody></table></div></div>
   </div>`;
@@ -641,6 +641,7 @@ function init() {
   addEventListener("keydown", e => { if (e.key === "/" && !/input|select|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $("#lbSearch").focus(); $("#leaderboard").scrollIntoView({ behavior: "smooth" }); } });
   $("#lbSearch").placeholder = matchMedia("(hover:hover)").matches ? "Search players  ·  press /" : "Search players";
   $("#live").onclick = () => { const d = $("#diag"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  document.addEventListener("scroll", hideTip, { passive: true, capture: true });
   addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 10), { passive: true });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); }), { threshold: .08 });
   document.querySelectorAll(".reveal").forEach(s => io.observe(s));

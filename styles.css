@@ -341,3 +341,9 @@ select.add{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;c
   .nav-links a.active{border-color:rgba(232,195,114,.5);color:var(--gold-3)}
   html{scroll-padding-top:118px}
 }
+
+/* night-by-night fills its card and scrolls inside it */
+.nbn{display:flex;flex-direction:column}
+.nbn-scroll{flex:1 1 0;min-height:240px;overflow-y:auto;overscroll-behavior:contain}
+.nbn-scroll thead th{position:sticky;top:0;z-index:1;background:#0f1714}
+@media (max-width:900px){.nbn-scroll{flex:none;max-height:420px}}
