@@ -542,15 +542,33 @@ function renderRecords() {
     ["♦", "Iron man", most.name, `${most.games} nights`, "most nights played", () => goPlayer(most.name)],
     ["♣", "Biggest pot", fmtDate(pot.date), money(pot.pot), `${pot.results.length} players bought in`, () => goNight(pot.id)],
   ].filter(Boolean);
-  $("#recordsGrid").innerHTML = recs.map((r, i) => `<div class="record" data-i="${i}"><div class="ic ${r[0] === "♥" || r[0] === "♦" ? "red" : ""}">${r[0]}</div><div class="k">${r[1]}</div><div class="who">${esc(r[2])}</div><div class="v num">${r[3]}</div><div class="d">${esc(r[4])}</div></div>`).join("");
-  $("#recordsGrid").querySelectorAll(".record").forEach(el => el.onclick = recs[+el.dataset.i][5]);
+  const portrait = (r, i) => {
+    const isP = !!S.P[r[2]], red = r[0] === "♥" || r[0] === "♦", tint = isP ? avColor(r[2]) : "#e8c372";
+    const art = isP
+      ? `<span class="mono">${esc(initials(r[2]))}</span>`
+      : `<svg class="duckart" viewBox="0 0 64 48"><use href="#duck"/></svg>`;
+    return `<figure class="hang h${i % 4}" data-i="${i}">
+      <span class="wire" aria-hidden="true"></span>
+      <div class="frame${i === 0 ? " grand" : ""}"><div class="mat"><div class="canvas" style="--tint:${tint}">
+        <span class="suit ${red ? "red" : ""}">${r[0]}</span>${art}<span class="sig">${esc(r[2])}</span>
+      </div></div></div>
+      <figcaption class="plaque"><span class="pk">${r[1]}</span><span class="pw">${esc(r[2])}</span><span class="pv num">${r[3]}</span><span class="pd">${esc(r[4])}</span></figcaption>
+    </figure>`;
+  };
+  $("#recordsGrid").innerHTML = recs.map(portrait).join("");
+  $("#recordsGrid").querySelectorAll(".hang").forEach(el => el.onclick = recs[+el.dataset.i][5]);
   const aw = [
     ["3+", "Custom Nit Chip", "Played at the Duck House 3 or more times", P.filter(p => p.games >= 3)],
     ["10+", "Duck House Regular", "Played at the Duck House 10 or more times", P.filter(p => p.games >= 10)],
     ["$1k", "Money Bags", "Total buy-in of $1,000 or more", P.filter(p => p.buyIn >= 1000)],
   ];
-  $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="award"><div class="chipicon"><span>${ic}</span></div><h3>${t}</h3><p>${d} · ${m.length} member${m.length === 1 ? "" : "s"}</p><div class="members">${m.map(p => `<span data-p="${esc(p.name)}">${esc(p.name)}</span>`).join("") || `<span class="muted">No one yet</span>`}</div></div>`).join("");
-  $("#awards").querySelectorAll("[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
+  $("#awards").innerHTML = aw.map(([ic, t, d, m]) => `<div class="board"><div class="board-in">
+      <div class="medallion"><span>${ic}</span></div>
+      <h3>${t}</h3><p>${d}</p><div class="rule"></div>
+      <ol class="roll">${m.map(p => `<li data-p="${esc(p.name)}">${esc(p.name)}</li>`).join("") || `<li class="muted">No one yet</li>`}</ol>
+      <div class="count">${m.length} inducted</div>
+    </div></div>`).join("");
+  $("#awards").querySelectorAll("li[data-p]").forEach(s => s.onclick = () => goPlayer(s.dataset.p));
 }
 
 // ---------- navigation ----------
